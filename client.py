@@ -45,5 +45,19 @@ elif response == b"metadatavalid":
     elif response == b"fileexists":
         print("This file already exists, attempting to resume sending file...")
         response = client.recv(1024)
-        print(response)
+        fileMetadata = json.loads(response.decode("utf-8"))
+        
+        serverSideFileSize = fileMetadata['fileSize']
+        actualFileSize = fileSize
+
+        # need to send bytes startFromBytes to the actual file size
+        startFromBytes = fileMetadata['fileSize']
+        remainingBytes = fileSize - startFromBytes
+        print(f"Server reports it already has: {serverSideFileSize}B, attempting to sending remaining {actualFileSize - serverSideFileSize}B")
+        
+        with open(f"{fileMetadata['fileName']}", "rb") as f:
+            # f.seek will manually seek to where you need to go
+            # f.seek(startFromBytes)
+            # can also provide offset to sendfile() to seek for you and sending x amount of remaining bytes
+            client.sendfile(f, offset=startFromBytes, count=remainingBytes)
         

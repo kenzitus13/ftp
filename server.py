@@ -33,6 +33,7 @@ while True:
     conn.sendall(b"metadatavalid")
     
     for file in decodedHeader:
+        received = 0
         # can check if the file exists already here
         # and then resume sending
         if os.path.exists(f"received_files\{file['fileName']}"):
@@ -41,12 +42,27 @@ while True:
             # that haven't been sent already
             conn.sendall(b"fileexists")
             fileSize = os.path.getsize(f"received_files\{file['fileName']}")
+            # let client know what the server has
             metadata = {
                 "fileName": file['fileName'],
                 "fileSize": fileSize
             }
+            # convert to json and sent
             header = json.dumps(metadata).encode("utf-8")
             conn.sendall(header)
+            
+            # can probably improve this section by adding
+            # an acknowledgment from the client before processing
+            # for now it works
+            with open(f"received_files\{file['fileName']}", "ab") as f:    
+                remainingBytes = file['fileSize'] - fileSize
+                
+                while received < remainingBytes:
+                    chunk = conn.recv(min(65536, remainingBytes - received))
+                    if not chunk:
+                        raise ConnectionError("Transfer interrupted")
+                    f.write(chunk)
+                    received += len(chunk)
         else:
             conn.sendall(b"newfile")
             received = 0      
