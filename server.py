@@ -64,6 +64,10 @@ while True:
                 startDownload(conn, file, fileSizeOnClient)
 
         if file["uploadType"] == "folder":
+            # TO ADD:
+            # files that exist should only be sent if the differ
+            # from the file on the client (e.g. incomplete) and/or
+            # need to be resumed
             conn.sendall(b"folderuploadready")
             
             startDownload(conn, file, fileSizeOnClient)
