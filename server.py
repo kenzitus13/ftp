@@ -72,6 +72,6 @@ while True:
             
             startDownload(conn, file, fileSizeOnClient)
             
-            conn.sendall(b"folderuploadsuccess")
+            conn.sendall(b"fileuploadsuccess")
                         
                     

@@ -84,11 +84,14 @@ while True:
                             client.sendfile(f, offset=startFromBytes, count=remainingBytes)
                             
                 elif response == b"folderuploadready":
+                    # here we need to allow items that already exist on the server
+                    # to be skipped, or if they are incomplete then the client
+                    # needs to send only the missing bytes
                     with open(f"test_folder\{file['fileName']}", "rb") as f:
                         client.sendfile(f)
                         
                         response = client.recv(1024)
                         
-                        if response == b"folderuploadsuccess":
+                        if response == b"fileuploadsuccess":
                             print(f"Successfully uploaded {file['fileName']}\n")
     metadata.clear()
