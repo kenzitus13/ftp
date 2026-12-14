@@ -1,11 +1,14 @@
 import socket
 import json
 import os
+from datetime import datetime
 from serverfunctions import *
 
 HOST = "127.0.0.1"
 PORT = 8080
 MAX_HEADERSIZE = 1024
+
+log = []
 
 server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
@@ -36,6 +39,7 @@ while True:
     for file in decodedHeader:  
         # the size of the file on the server NOT the client
         fileSizeOnClient = file['fileSize']
+        fileSaved = False
         
         if file["uploadType"] == "single":
             if os.path.exists(f"received_files\{file['fileName']}"):
@@ -58,20 +62,31 @@ while True:
                 
                 # waits for the client to send back the remaining bytes
                 resumeDownload(conn, file, fileSizeOnClient - fileSizeOnServer)
+                fileSaved = True
 
             else:
                 conn.sendall(b"newfile")
                 startDownload(conn, file, fileSizeOnClient)
+                fileSaved = True
 
         if file["uploadType"] == "folder":
+            print(f"Receiving {file['fileName']} from client...")
+            if os.path.exists(f"received_files\{file['fileName']}"):
+                print(f"{file['fileName']} already exists on server... sending folderfileexists response")
+                conn.sendall(b"folderfileexists")
             # TO ADD:
             # files that exist should only be sent if the differ
             # from the file on the client (e.g. incomplete) and/or
             # need to be resumed
-            conn.sendall(b"folderuploadready")
+            else:
+                conn.sendall(b"folderuploadready")
+                
+                startDownload(conn, file, fileSizeOnClient)
+                
+                conn.sendall(b"fileuploadsuccess")
+                fileSaved = True
+
+        with open("received_files\log.txt", "a") as log:
             
-            startDownload(conn, file, fileSizeOnClient)
-            
-            conn.sendall(b"fileuploadsuccess")
-                        
+            log.write(f"Received connection from client at {datetime.now()}. Client attempted to send: {file['fileName']}, {file['fileSize']}B. Success: {fileSaved}\n")
                     
